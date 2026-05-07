@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Siria - Percorso Interattivo (20 Tappe)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --syria-green: #007A3D;
+            --syria-red: #CE1126;
+            --syria-black: #000000;
+            --syria-gold: #C69C6D;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .drop-zone {
+            min-height: 90px;
+            border: 3px dashed #cbd5e1;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: #ffffff;
+        }
+
+        .drop-zone.active {
+            border-color: var(--syria-green);
+            background-color: #f0fdf4;
+            transform: scale(1.02);
+        }
+
+        .draggable {
+            cursor: grab;
+            user-select: none;
+            touch-action: manipulation;
+            transition: all 0.2s;
+            background: white;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .draggable:active { cursor: grabbing; }
+        .draggable:hover { border-color: var(--syria-red); transform: translateY(-2px); }
+
+        .progress-bar {
+            height: 14px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--syria-red), var(--syria-black), var(--syria-green));
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-syria {
+            background: white;
+            border-radius: 32px;
+            border-top: 14px solid var(--syria-red);
+            border-bottom: 14px solid var(--syria-green);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-action {
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+        }
+
+        .curiosity-box {
+            background-color: #ffffff;
+            border-left: 10px solid var(--syria-gold);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden { display: none; }
+        
+        .option-btn {
+            border: 2px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+        .option-btn.selected { 
+            border-color: var(--syria-red); 
+            background: #fef2f2; 
+            color: var(--syria-red); 
+            box-shadow: 0 0 0 4px rgba(206, 17, 38, 0.1); 
+        }
+
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
+
+    <div id="game-container" class="w-full max-w-4xl">
+        
+        <!-- Schermata Iniziale -->
+        <div id="intro-screen" class="card-syria p-12 text-center">
+            <div class="mb-10">
+                <span class="text-8xl block mb-4">🇸🇾</span>
+            </div>
+            <h1 class="text-5xl md:text-7xl font-black text-slate-800 mb-8 uppercase tracking-tighter">SIRIA</h1>
+            
+            <div class="max-w-2xl mx-auto mb-12 text-slate-600">
+                <p class="text-xl font-medium italic mb-2">
+                    "Ogni uomo ha due patrie: la sua, e la Siria."
+                </p>
+                <p class="text-sm font-bold uppercase tracking-widest text-slate-400 mb-6">— André Parrot, archeologo</p>
+                <p class="text-lg">
+                    Dall'alfabeto di Ugarit alle carovane della Via della Seta, attraversa 5.000 anni di storia nella culla delle civiltà.
+                </p>
+            </div>
+
+            <button onclick="startGame()" class="btn-action bg-red-600 text-white px-20 py-6 rounded-full text-2xl hover:bg-red-700 shadow-xl transition-all hover:px-24">
+                Inizia il Viaggio
+            </button>
+        </div>
+
+        <!-- Schermata Quiz -->
+        <div id="quiz-screen" class="hidden">
+            <div class="mb-6">
+                <div class="flex justify-between items-end mb-4">
+                    <div>
+                        <p id="category-tag" class="text-red-700 font-black text-sm tracking-widest uppercase mb-1"></p>
+                        <h2 id="question-number" class="text-4xl font-black text-slate-800"></h2>
+                    </div>
+                    <div class="text-right">
+                        <span id="solved-counter" class="text-sm font-bold text-slate-400 uppercase bg-white px-3 py-1 rounded-lg border border-slate-200"></span>
+                    </div>
+                </div>
+                <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            </div>
+
+            <div id="question-content" class="card-syria p-8 md:p-10 min-h-[400px]">
+                <!-- Contenuto dinamico -->
+            </div>
+
+            <div id="curiosity-container" class="hidden mt-6 curiosity-box p-8 rounded-2xl">
+                <div class="flex items-start gap-6">
+                    <div class="text-5xl text-amber-500">📜</div>
+                    <div>
+                        <p class="font-black text-slate-400 uppercase text-xs tracking-widest mb-2">Memoria Storica & Approfondimento</p>
+                        <div id="curiosity-text" class="text-slate-700 leading-relaxed text-base md:text-lg space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="feedback" class="mt-4 p-5 rounded-2xl hidden text-center font-black uppercase text-lg shadow-inner bg-red-600 text-white"></div>
+            
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button id="prev-btn" onclick="prevQuestion()" class="btn-action bg-white border-2 border-slate-200 text-slate-500 py-4 rounded-2xl hover:bg-slate-50 disabled:opacity-30">
+                    Indietro
+                </button>
+                
+                <button id="check-btn" onclick="checkAnswer()" class="btn-action bg-red-600 text-white py-4 rounded-2xl shadow-lg hover:bg-red-700">
+                    Verifica
+                </button>
+
+                <button id="next-btn" onclick="nextQuestion()" class="btn-action bg-slate-800 text-white py-4 rounded-2xl hover:bg-slate-900">
+                    Avanti
+                </button>
+
+                <button id="finish-btn" onclick="tryFinish()" class="hidden btn-action bg-emerald-600 text-white py-4 rounded-2xl shadow-lg col-span-1 md:col-start-3">
+                    Concludi 🏁
+                </button>
+            </div>
+        </div>
+
+        <!-- Schermata Finale -->
+        <div id="end-screen" class="hidden card-syria p-16 text-center">
+            <div class="text-9xl mb-10">🏛️</div>
+            <h2 class="text-6xl font-black text-slate-800 mb-6 uppercase">Custode della Memoria</h2>
+            <p class="text-2xl text-slate-600 mb-12">
+                Hai onorato la storia della Siria attraverso tutte le 20 tappe del percorso. Come le antiche pietre di Palmira, la tua conoscenza ora resiste al tempo.
+            </p>
+            <button onclick="location.reload()" class="btn-action bg-red-600 text-white px-16 py-6 rounded-full text-xl hover:scale-105 shadow-2xl">Ricomincia</button>
+        </div>
+
+    </div>
+
+    <script>
+        const questions = [
+            { 
+                id: 1, type: 'tf', category: 'Capitali Storiche', 
+                question: "Damasco è considerata la capitale più antica del mondo ad essere stata abitata ininterrottamente.", 
+                answer: true, 
+                curiosity: "Damasco vanta prove di insediamenti risalenti a oltre 11.000 anni fa. È conosciuta come 'La Perla dell'Oriente' e ha visto passare Egizi, Assiri, Persiani, Greci, Romani, Arabi e Ottomani. La sua Città Vecchia è un labirinto di storia che batte ancora nel cuore della Siria moderna." 
+            },
+            { 
+                id: 2, type: 'choice', category: 'Lingua e Scrittura', 
+                question: "In quale antica città siriana è stato trovato il primo alfabeto fonetico (cuneiforme) della storia?", 
+                options: ['Ugarit', 'Ebla', 'Mari', 'Aleppo'], 
+                answer: 'Ugarit', 
+                curiosity: "A Ugarit (Ras Shamra) sono state trovate tavolette del XIV secolo a.C. con 30 segni. Prima di allora, la scrittura usava centinaia di geroglifici o pittogrammi. Questo alfabeto semplificò la comunicazione e fu il precursore degli alfabeti fenicio, greco e latino." 
+            },
+            { 
+                id: 3, type: 'fill', category: 'Archeologia', 
+                question: "La 'Sposa del Deserto', famosa per la regina Zenobia e i suoi colonnati, è __________.", 
+                options: ['Palmira', 'Bosra', 'Apamea'], 
+                answer: 'Palmira', 
+                curiosity: "Palmira era l'oasi cruciale per le carovane della Via della Seta. Sotto Zenobia nel III secolo, sfidò Roma creando un impero indipendente. I suoi archi di trionfo e i templi fondono lo stile greco-romano con influenze persiane e aramee." 
+            },
+            { 
+                id: 4, type: 'sort', category: 'Storia Religiosa', 
+                question: "Ordina le diverse funzioni storiche del sito della Grande Moschea degli Omayyadi:", 
+                options: ['Tempio di Hadad (Arameno)', 'Tempio di Giove (Romano)', 'Basilica di San Giovanni (Cristiano)', 'Moschea degli Omayyadi (Islamico)'], 
+                answer: ['Tempio di Hadad (Arameno)', 'Tempio di Giove (Romano)', 'Basilica di San Giovanni (Cristiano)', 'Moschea degli Omayyadi (Islamico)'], 
+                curiosity: "Questo sito è un palinsesto spirituale. Ospita ancora oggi la reliquia della testa di San Giovanni Battista (il profeta Yahya per l'Islam) ed è uno dei pochi luoghi al mondo dove cristiani e musulmani pregano nello stesso perimetro sacro da secoli." 
+            },
+            { 
+                id: 5, type: 'choice', category: 'Gastronomia e Artigianato', 
+                question: "Quale città è famosa per il sapone all'alloro e la cucina più raffinata della regione?", 
+                options: ['Aleppo', 'Homs', 'Latakia', 'Tartus'], 
+                answer: 'Aleppo', 
+                curiosity: "Il Sapone di Aleppo (Ghar) è prodotto da millenni con olio d'oliva e alloro; è l'antenato di tutti i saponi duri mondiali. Aleppo è anche un centro gastronomico dove le spezie della Via della Seta hanno creato piatti iconici come il kebab alla ciliegia." 
+            },
+            { 
+                id: 6, type: 'tf', category: 'Lingua Viva', 
+                question: "In alcuni villaggi siriani come Maaloula si parla ancora l'Aramaico, la lingua di Gesù.", 
+                answer: true, 
+                curiosity: "L'aramaico sopravvive come lingua parlata quotidiana a Maaloula e altri due piccoli centri. È un miracolo linguistico: questa lingua è rimasta intatta per 2000 anni in isolamento tra le montagne rocciose dell'Anti-Libano." 
+            },
+            { 
+                id: 7, type: 'drag', category: 'Medioevo', 
+                question: "Trascina la fortezza crociata più imponente e meglio conservata:", 
+                options: ['Krak dei Cavalieri', 'Cittadella di Aleppo', 'Castello di Saladino', 'Qalaat al-Mudiq'], 
+                answer: 'Krak dei Cavalieri', 
+                curiosity: "Il Krak des Chevaliers è il capolavoro dell'architettura militare medievale. T.E. Lawrence lo definì il castello più ammirevole del mondo. Poteva ospitare migliaia di soldati e resistere ad assedi pluriennali grazie a riserve idriche e alimentari ciclopiche." 
+            },
+            { 
+                id: 8, type: 'fill', category: 'Patrimonio UNESCO', 
+                question: "Il teatro romano in basalto nero meglio conservato al mondo si trova a __________.", 
+                options: ['Bosra', 'Shahba', 'Hama'], 
+                answer: 'Bosra', 
+                curiosity: "A differenza di altri teatri, quello di Bosra fu inglobato in una fortezza araba medievale, che lo ha preservato come una capsula del tempo. Le sue 35 file di gradinate sono perfettamente integre e ancora oggi ospitano festival musicali." 
+            },
+            { 
+                id: 9, type: 'sort', category: 'Idraulica Antica', 
+                question: "Ordina le fasi del ciclo dell'acqua nelle Norias di Hama:", 
+                options: ['La corrente muove le pale', 'L\'acqua riempie i secchi', 'La ruota sale verso l\'alto', 'L\'acqua cade nell\'acquedotto'], 
+                answer: ['La corrente muove le pale', 'L\'acqua riempie i secchi', 'La ruota sale verso l\'alto', 'L\'acqua cade nell\'acquedotto'], 
+                curiosity: "Le Norias di Hama sono ruote in legno di proporzioni bibliche (fino a 21m di diametro). Risalgono all'epoca bizantina e il loro caratteristico 'cigolio' del legno è il canto della città da oltre dieci secoli." 
+            },
+            { 
+                id: 10, type: 'choice', category: 'Antiche Civiltà', 
+                question: "In quale città siriana sono stati trovati 17.000 archivi in cuneiforme di 4.500 anni fa?", 
+                options: ['Ebla', 'Mari', 'Ugarit', 'Palmira'], 
+                answer: 'Ebla', 
+                curiosity: "La scoperta di Ebla (Tell Mardikh) negli anni '60 ha cambiato la storia: ha rivelato l'esistenza di un impero semitico sconosciuto che controllava il commercio tra Mesopotamia ed Egitto nel III millennio a.C." 
+            },
+            { 
+                id: 11, type: 'tf', category: 'Geografia', 
+                question: "Il fiume Eufrate, uno dei due fiumi della Mesopotamia, scorre attraverso la Siria.", 
+                answer: true, 
+                curiosity: "L'Eufrate entra in Siria dalla Turchia e la attraversa verso l'Iraq. Lungo le sue sponde sorsero le prime civiltà agricole. Oggi la diga di Tabqa forma il lago Assad, la più grande riserva d'acqua del paese." 
+            },
+            { 
+                id: 12, type: 'choice', category: 'Personaggi Storici', 
+                question: "Quale imperatore romano, nato in Siria a Shahba, era soprannominato 'l'Arabo'?", 
+                options: ['Filippo l\'Arabo', 'Traiano', 'Adriano', 'Costantino'], 
+                answer: 'Filippo l\'Arabo', 
+                curiosity: "Marco Giulio Filippo (204-249 d.C.) nacque in quella che oggi è Shahba. Fu il primo imperatore di origini arabe e celebrò il millennio della fondazione di Roma nel 248 d.C. con giochi spettacolari." 
+            },
+            { 
+                id: 13, type: 'fill', category: 'Natura', 
+                question: "La catena montuosa che separa la costa dall'interno della Siria è l'__________.", 
+                options: ['Anti-Libano', 'Alansariyah', 'Caucaso'], 
+                answer: 'Alansariyah', 
+                curiosity: "Le montagne costiere (Jabal al-Ansariyah) creano una barriera climatica: la costa è mediterranea e verde, mentre l'interno diventa rapidamente arido. Qui crescono foreste di pini e ulivi millenari." 
+            },
+            { 
+                id: 14, type: 'drag', category: 'Commercio Antico', 
+                question: "Trascina il nome del quartiere mercantile coperto più lungo del mondo (situato ad Aleppo):", 
+                options: ['Al-Madina Souq', 'Hamidiyah Souq', 'Khan el-Khalili', 'Grand Bazaar'], 
+                answer: 'Al-Madina Souq', 
+                curiosity: "Il Souq Al-Madina di Aleppo si estende per oltre 13 km. Era il punto d'arrivo delle carovane: ogni sezione era dedicata a una merce diversa (spezie, seta, profumi). È un labirinto di pietra con cupole che mantengono il fresco d'estate." 
+            },
+            { 
+                id: 15, type: 'sort', category: 'Evoluzione Urbana', 
+                question: "Ordina questi quartieri di Damasco dal più antico al più moderno:", 
+                options: ['Città Vecchia (intra-muros)', 'Al-Salhiyah (pendici monte Qasioun)', 'Mezzeh (quartiere moderno)'], 
+                answer: ['Città Vecchia (intra-muros)', 'Al-Salhiyah (pendici monte Qasioun)', 'Mezzeh (quartiere moderno)'], 
+                curiosity: "Damasco si è espansa nei millenni: dal nucleo fortificato romano/arabo, alla zona di Salhiyah fondata dai rifugiati delle crociate nel XII secolo, fino ai moderni viali del XX secolo." 
+            },
+            { 
+                id: 16, type: 'choice', category: 'Leggende', 
+                question: "Quale città siriana è famosa per il mito di 'Al-Zahrawi' e la sua antica Cittadella circolare?", 
+                options: ['Aleppo', 'Homs', 'Tartus', 'Daraa'], 
+                answer: 'Aleppo', 
+                curiosity: "La Cittadella di Aleppo sorge su un 'tell' naturale usato come acropoli fin dal III millennio a.C. È circondata da un profondo fossato ed è considerata una delle fortezze più inespugnabili della storia." 
+            },
+            { 
+                id: 17, type: 'tf', category: 'Religioni', 
+                question: "In Siria si trova il monastero di San Simeone lo Stilita, dove un monaco visse 37 anni su una colonna.", 
+                answer: true, 
+                curiosity: "Qalaat Semaan è dedicata a San Simeone, che per sfuggire alla folla di fedeli visse sopra una colonna alta 15 metri. Il complesso architettonico che sorse intorno alla colonna era nel V secolo il più grande della cristianità." 
+            },
+            { 
+                id: 18, type: 'fill', category: 'Arti', 
+                question: "La 'Spada di __________' è un acciaio leggendario per la sua flessibilità e durezza, originario della Siria.", 
+                options: ['Damasco', 'Aleppo', 'Palmira'], 
+                answer: 'Damasco', 
+                curiosity: "L'acciaio damasceno era celebre nelle crociate: le sue lame avevano venature come acqua corrente. La tecnica originale andò perduta nel XVIII secolo, ma il termine indica ancora oggi l'eccellenza nella metallurgia artistica." 
+            },
+            { 
+                id: 19, type: 'drag', category: 'Porti Storici', 
+                question: "Trascina il porto siriano che è stato il più importante sbocco fenicio sul Mediterraneo:", 
+                options: ['Arwad', 'Latakia', 'Baniyas', 'Tartus'], 
+                answer: 'Arwad', 
+                curiosity: "Arwad è l'unica isola abitata della Siria. Fu una potente città-stato fenicia. I marinai di Arwad erano famosi nell'antichità per la loro abilità; l'isola è ancora oggi circondata da imponenti mura ciclopiche fenicie." 
+            },
+            { 
+                id: 20, type: 'choice', category: 'Astronomia e Tempo', 
+                question: "Quale antico osservatorio solare e sito cerimoniale è stato scoperto a Tell Qaramel?", 
+                options: ['Torri rotonde di 11.000 anni fa', 'Un tempio greco', 'Un castello crociato', 'Un teatro romano'], 
+                answer: 'Torri rotonde di 11.000 anni fa', 
+                curiosity: "A Tell Qaramel sono state trovate torri rotonde che precedono di secoli quelle di Gerico. È una delle prove che la Siria settentrionale è stata la vera culla della civiltà sedentaria all'alba del Neolitico." 
+            }
+        ];
+
+        let currentIdx = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let solvedQuestions = new Set();
+
+        function startGame() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            const content = document.getElementById('question-content');
+            document.getElementById('question-number').innerText = `TAPPA ${q.id}`;
+            document.getElementById('category-tag').innerText = q.category;
+            document.getElementById('progress-fill').style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
+            document.getElementById('solved-counter').innerText = `Progresso: ${solvedQuestions.size}/${questions.length}`;
+            document.getElementById('prev-btn').disabled = currentIdx === 0;
+            document.getElementById('feedback').classList.add('hidden');
+
+            const nextBtn = document.getElementById('next-btn');
+            const finishBtn = document.getElementById('finish-btn');
+            const checkBtn = document.getElementById('check-btn');
+
+            if (currentIdx === questions.length - 1) {
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                finishBtn.classList.add('hidden');
+            }
+
+            if (solvedQuestions.has(currentIdx)) {
+                checkBtn.classList.add('hidden');
+                showCuriosity(q.curiosity);
+            } else {
+                checkBtn.classList.remove('hidden');
+                document.getElementById('curiosity-container').classList.add('hidden');
+            }
+
+            let html = `<h3 class="text-2xl font-bold mb-10 text-slate-700 leading-tight">${q.question}</h3>`;
+
+            if (q.type === 'tf') {
+                const isSelected = userAnswers[currentIdx];
+                html += `<div class="grid grid-cols-2 gap-6">
+                    <button onclick="selectVal(true)" ${solvedQuestions.has(currentIdx) ? 'disabled' : ''} class="option-btn p-8 rounded-3xl font-black text-2xl ${isSelected === true ? 'selected' : ''}">VERO</button>
+                    <button onclick="selectVal(false)" ${solvedQuestions.has(currentIdx) ? 'disabled' : ''} class="option-btn p-8 rounded-3xl font-black text-2xl ${isSelected === false ? 'selected' : ''}">FALSO</button>
+                </div>`;
+            } else if (q.type === 'choice' || q.type === 'fill') {
+                const isSelected = userAnswers[currentIdx];
+                html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+                q.options.forEach(opt => {
+                    html += `<button onclick="selectVal('${opt.replace(/'/g, "\\'")}')" ${solvedQuestions.has(currentIdx) ? 'disabled' : ''} class="option-btn p-5 rounded-2xl font-bold text-lg ${isSelected === opt ? 'selected' : ''}">${opt}</button>`;
+                });
+                html += `</div>`;
+            } else if (q.type === 'drag') {
+                if (solvedQuestions.has(currentIdx)) {
+                    html += `<div class="drop-zone text-2xl font-black border-4 border-emerald-500 bg-emerald-50 text-emerald-700 rounded-2xl">${q.answer}</div>`;
+                } else {
+                    html += `<div class="flex flex-wrap gap-4 mb-10 justify-center">`;
+                    [...q.options].sort(() => Math.random() - 0.5).forEach(opt => {
+                        html += `<div draggable="true" ondragstart="handleDragStart(event)" class="draggable px-8 py-4 rounded-2xl font-bold text-slate-700 text-lg">${opt}</div>`;
+                    });
+                    html += `</div><div ondrop="handleDrop(event)" ondragover="allowDrop(event)" class="drop-zone text-xl font-black border-slate-300 text-slate-400 uppercase tracking-widest">
+                        ${userAnswers[currentIdx] || 'Trascina qui'}
+                    </div>`;
+                }
+            } else if (q.type === 'sort') {
+                if (solvedQuestions.has(currentIdx)) {
+                    html += `<div class="flex flex-col gap-3">` + q.answer.map((a, i) => `<div class="bg-emerald-50 p-4 border-2 border-emerald-400 rounded-2xl font-bold text-emerald-700 text-lg">${i+1}. ${a}</div>`).join('') + `</div>`;
+                } else {
+                    html += `<div class="bg-slate-50 p-6 rounded-3xl mb-6"><div class="flex flex-wrap gap-3 justify-center">`;
+                    [...q.options].sort(() => Math.random() - 0.5).forEach(opt => {
+                        html += `<div draggable="true" ondragstart="handleDragStart(event)" class="draggable px-5 py-3 rounded-xl font-bold text-slate-800 border-slate-200">${opt}</div>`;
+                    });
+                    html += `</div></div><div id="sort-zone" ondrop="handleSortDrop(event)" ondragover="allowDrop(event)" class="drop-zone flex-col gap-3 min-h-[250px]">
+                        ${(userAnswers[currentIdx] || []).map((val, i) => `<div class="w-full p-3 bg-slate-100 rounded-xl text-center font-bold border border-slate-200">${i+1}. ${val}</div>`).join('') || '<span class="text-slate-300 uppercase tracking-widest">Trascina nell\'ordine corretto</span>'}
+                    </div>
+                    <button onclick="resetSort()" class="mt-4 text-sm font-bold text-slate-400 hover:text-slate-600 uppercase flex items-center gap-2 mx-auto">↺ Resetta ordine</button>`;
+                }
+            }
+
+            content.innerHTML = html;
+        }
+
+        function selectVal(val) { 
+            if (solvedQuestions.has(currentIdx)) return; 
+            userAnswers[currentIdx] = val; 
+            renderQuestion(); 
+        }
+
+        function handleDragStart(e) { e.dataTransfer.setData("text", e.target.innerText); }
+        function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('active'); }
+        
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('active');
+            userAnswers[currentIdx] = e.dataTransfer.getData("text");
+            renderQuestion();
+        }
+
+        function handleSortDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('active');
+            const val = e.dataTransfer.getData("text");
+            if (!Array.isArray(userAnswers[currentIdx])) userAnswers[currentIdx] = [];
+            if (!userAnswers[currentIdx].includes(val)) {
+                userAnswers[currentIdx].push(val);
+                renderQuestion();
+            }
+        }
+
+        function resetSort() { userAnswers[currentIdx] = []; renderQuestion(); }
+
+        function checkAnswer() {
+            const q = questions[currentIdx];
+            const ans = userAnswers[currentIdx];
+            if (ans === null || (q.type === 'sort' && (!ans || ans.length < q.answer.length))) return;
+            
+            const isCorrect = q.type === 'sort' ? JSON.stringify(ans) === JSON.stringify(q.answer) : ans === q.answer;
+            const feedback = document.getElementById('feedback');
+            const questionBox = document.getElementById('question-content');
+            
+            if (isCorrect) {
+                solvedQuestions.add(currentIdx);
+                feedback.classList.add('hidden');
+                renderQuestion();
+            } else {
+                // Aggiornato il messaggio di feedback in "RIPROVA"
+                feedback.innerText = "RIPROVA";
+                feedback.classList.remove('hidden');
+                questionBox.classList.add('shake');
+                setTimeout(() => questionBox.classList.remove('shake'), 400);
+                if(q.type === 'sort') userAnswers[currentIdx] = [];
+            }
+        }
+
+        function showCuriosity(text) {
+            const container = document.getElementById('curiosity-text');
+            container.innerHTML = `<p>${text}</p>`;
+            document.getElementById('curiosity-container').classList.remove('hidden');
+        }
+
+        function nextQuestion() { if (currentIdx < questions.length - 1) { currentIdx++; renderQuestion(); } }
+        function prevQuestion() { if (currentIdx > 0) { currentIdx--; renderQuestion(); } }
+        
+        function tryFinish() {
+            if (solvedQuestions.size === questions.length) {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('end-screen').classList.remove('hidden');
+            } else {
+                const f = document.getElementById('feedback');
+                f.innerText = `Devi completare tutte le tappe (${solvedQuestions.size}/${questions.length})`;
+                f.className = "mt-4 p-5 rounded-2xl text-center font-black text-white bg-amber-600";
+                f.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
